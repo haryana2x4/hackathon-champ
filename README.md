@@ -1,62 +1,51 @@
 # Hackathon Champ
 
-**Hackathon Champ** is a cross-platform (Windows, macOS, Linux) web application with a Jarvis-style AI co-pilot (**Champ**) built to help a student team win a hackathon — from brief analysis and idea scoring to event mapping, time-boxed sprint planning, deterministic repo scaffolding, and Devpost submission writing.
+Full-stack workspace for student hackathon teams, built with FastAPI, React, TypeScript, SQLite, and MapLibre GL JS.
 
-## Quick Start (3 Commands Max)
+## Features
+
+| View | Requires API Key | Description |
+| :--- | :--- | :--- |
+| **Brief** | Yes | Parses a hackathon URL or pasted rules into a structured summary, sponsor stack list, and judging rubric. |
+| **Ideas** | Yes | Generates and scores 3 project ideas against the parsed rubric and tracks the selected concept. |
+| **Champ** | Yes | Streaming SSE assistant with tool execution logs (`fetch_url`, `github_repo`, `search_free_apis`, `find_place`, `create_file`, and opt-in `run_python`). |
+| **Map** | No | Tracks in-person hackathons on OpenFreeMap vector tiles with cached Nominatim geocoding, online events list, and GeoJSON overlays. |
+| **Sprint** | No | Generates a time-boxed sprint schedule (`10%` setup, `50%` build, `15%` testing, `15%` polish, `10%` buffer) with a `75%` feature-freeze countdown and task checklist. |
+| **Submission** | Yes | Drafts Devpost submission sections plus downloadable `README.md`, `pitch-2min.md`, and `demo-checklist.md` files (individual or `.zip`). |
+| **Scaffold** | No | Generates a starter FastAPI + React project under `workspace_out/<project-slug>/`. |
+
+## Tool Safety Controls
+
+- `fetch_url`: HTTP/HTTPS only, blocks loopback and private IP ranges on all redirects, 10s timeout, 2 MB response limit.
+- `github_repo`: Uses the GitHub REST API with optional `GITHUB_TOKEN` and a 200 KB file cap.
+- `search_free_apis`: Searches the bundled `backend/data/public_apis.md` index locally.
+- `find_place`: Rate-limited Nominatim lookup (`<= 1 req/s`) backed by SQLite caching.
+- `create_file`: Restricted to `workspace_out/`, rejects path traversal (`../`) and payloads over 200 KB.
+- `run_python`: Disabled unless toggled on in the UI; executes in an isolated temp directory (`python -I`) with a stripped environment, 10s timeout, and 1 MB output cap.
+
+## Running Locally
 
 ```bash
-cp .env.example .env          # Windows PowerShell: Copy-Item .env.example .env
-# Optional: paste your Gemini API key into .env line 1 (Map, Sprint & Scaffold work without a key)
+cp .env.example .env
+# Optional: add GEMINI_API_KEY in .env (Map, Sprint, and Scaffold work without a key)
 python run.py
 ```
 
-- **Web App:** `http://localhost:5173`
-- **Backend API:** `http://localhost:8000`
-- **OpenAPI Docs:** `http://localhost:8000/docs`
+`run.py` creates `backend/.venv`, installs backend and frontend dependencies if needed, and starts both servers:
 
-> `python run.py` automatically bootstraps `backend/.venv` and installs `frontend/node_modules` if missing, then starts FastAPI (`:8000`) and Vite (`:5173`).
+- Web UI: `http://localhost:5173`
+- API: `http://localhost:8000`
+- OpenAPI docs: `http://localhost:8000/docs`
 
-## Features (7 Mission Control Pages)
-
-| Page | Works Without API Key? | What It Does |
-| :--- | :--- | :--- |
-| **Brief** | Shows key banner | Paste a public hackathon URL or text to get a structured card, sponsor tech, rules checklist, and organiser judging criteria (never invented; falls back cleanly to `"Default rubric (not from organiser)"`). |
-| **Ideas** | Shows key banner | Generates 3 distinct ideas tailored to sponsor tech & rules, scored 1–5 per rubric criterion; lock your winner. |
-| **Champ** | Shows key banner | Streaming SSE Jarvis-style chat + real-time **Mission Control** tool log (max 6 tool calls/message) + explicit opt-in Python execution toggle (not a full sandbox). |
-| **Map** | Yes | Track in-person hackathons (OpenFreeMap Liberty + MapLibre markers/popups via cached Nominatim geocoding), online hackathons list, and uploaded GeoJSON project areas. |
-| **Sprint** | Yes | Converts deadline + team size into an exact `10% setup / 50% build / 15% test & fix / 15% polish & demo / 10% submit buffer` schedule with a **75% feature freeze**, live countdown, and persistent task ticks. |
-| **Submission** | Shows key banner | Generates all 7 Devpost sections plus downloadable `README.md`, `pitch-2min.md` (~300 words), and `demo-checklist.md` (single files or `.zip`). |
-| **Scaffold** | Yes | Deterministically generates a FastAPI + React starter repository inside `workspace_out/<project-slug>/` with its own `README.md` and `/health` endpoint. |
-
-## Champ Tool Safety Guards
-
-- `fetch_url(url)`: HTTP/HTTPS only; DNS + IP SSRF guard blocking localhost, loopback, private, and link-local addresses on every redirect hop; 10s timeout; 2 MB cap.
-- `github_repo(owner, repo, path?)`: GitHub REST API with optional `GITHUB_TOKEN`, 200 KB cap, clear rate-limit error.
-- `search_free_apis(query)`: Searches local `backend/data/public_apis.md` (no external scraping).
-- `find_place(query)`: Nominatim geocoding (`User-Agent: HackathonChamp/1.0`, <= 1 req/sec, cached in SQLite `geocode_cache`).
-- `create_file(path, content)`: Strictly jailed inside `workspace_out/`, rejects path traversal (`../`) and files > 200 KB.
-- `run_python(code)`: Refused by default unless the UI toggle is ON; runs in a temporary folder with `-I` isolated mode, stripped environment (never inherits `.env` keys), 10s timeout, and 1 MB output cap.
-
-## Testing & Verification
+## Testing & Build
 
 ```bash
-cd backend && .venv/Scripts/python -m pytest -v    # macOS/Linux: .venv/bin/python -m pytest -v
+cd backend && .venv/Scripts/python -m pytest -v
 cd frontend && npm run build
 ```
 
-## Documentation
+## Credits
 
-- [docs/research-notes.md](docs/research-notes.md) — Architecture research, licences, and API references
-- [docs/decisions.md](docs/decisions.md) — Architectural and product decisions
-- [docs/next-steps.md](docs/next-steps.md) — Deferred ideas kept out of v1 scope
-
-## Open-Source Credits & Attribution
-
-Studied for architecture & workflow inspiration only (zero code copied), except where an MIT-licensed data file or runtime library is explicitly used:
-
-- **OpenFreeMap** ([hyperknot/openfreemap](https://github.com/hyperknot/openfreemap), MIT; Liberty style BSD-3-Clause/CC-BY-4.0) & **MapLibre GL JS** ([maplibre/maplibre-gl-js](https://github.com/maplibre/maplibre-gl-js), BSD-3-Clause) — vector map tiles & rendering. Map data attribution: `OpenFreeMap © OpenMapTiles Data from OpenStreetMap` (ODbL).
-- **Public APIs** ([public-apis/public-apis](https://github.com/public-apis/public-apis), MIT) — local copy of `README.md` bundled in `backend/data/public_apis.md` for `search_free_apis`.
-- **mishmanners/hackathons** (`CC0-1.0`) — hackathon workflow & submission buffer inspiration.
-- **kaiiyer/hackathon** (`GPL-3.0`, architecture concept only) — deterministic starter-kit workflow inspiration.
-- **Jarvis-style agent repos** studied for HUD & tool-routing architecture only: `adirangel/JARVIS`, `ethanplusai/jarvis`, `treevu-ai/jarvis`, and `sujankim/jarvis-ai-platform` (`Apache-2.0`).
-- **Nominatim / OpenStreetMap** — place geocoding under OpenStreetMap ODbL.
+- Basemap tiles: [OpenFreeMap](https://openfreemap.org/) and [OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL), rendered with [MapLibre GL JS](https://maplibre.org/).
+- Geocoding: OpenStreetMap Nominatim.
+- Public APIs index: derived from [public-apis/public-apis](https://github.com/public-apis/public-apis) (MIT).
